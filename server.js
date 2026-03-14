@@ -1,123 +1,139 @@
 // server.js
-// Main entry point for the Cyberbullying Detection Platform backend
+require("dotenv").config();
 
-require('dotenv').config();
-const express  = require('express');
-const mongoose = require('mongoose');
-const cors     = require('cors');
-const path     = require('path');
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const path = require("path");
 
-const app  = express();
+const app = express();
+
+// Render dynamic port
 const PORT = process.env.PORT || 3001;
 
-const User = require('./models/User');
+// Import user model
+const User = require("./models/User");
 
-
-// ─────────────────────────────────────────
 // Middleware
-// ─────────────────────────────────────────
-
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PATCH'],
-  allowedHeaders: ['Content-Type']
-}));
-
+app.use(cors());
 app.use(express.json());
+
+// Serve frontend files
 app.use(express.static(__dirname));
 
 
-// ─────────────────────────────────────────
-// Connect to MongoDB
-// ─────────────────────────────────────────
-
+// -----------------------------
+// MongoDB Connection
+// -----------------------------
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log('✅ Connected to MongoDB');
-  })
-  .catch((err) => {
-    console.error('❌ MongoDB connection error:', err.message);
-    process.exit(1);
-  });
+.then(() => {
+    console.log("MongoDB connected");
+})
+.catch(err => {
+    console.log("MongoDB error:", err.message);
+});
 
 
-// ─────────────────────────────────────────
-// User Authentication (Signup / Signin)
-// ─────────────────────────────────────────
-
-// SIGN UP
+// -----------------------------
+// Signup API
+// -----------------------------
 app.post("/api/signup", async (req,res)=>{
 
-  const { name, email, password } = req.body;
+    const { name,email,password } = req.body;
 
-  try{
+    try{
 
-    const existing = await User.findOne({ email });
+        const existingUser = await User.findOne({ email });
 
-    if(existing){
-      return res.json({ success:false, message:"Account already exists" });
+        if(existingUser){
+            return res.json({
+                success:false,
+                message:"User already exists"
+            });
+        }
+
+        const user = new User({
+            name,
+            email,
+            password
+        });
+
+        await user.save();
+
+        res.json({
+            success:true,
+            message:"Account created successfully"
+        });
+
+    }catch(error){
+
+        res.json({
+            success:false,
+            error:error.message
+        });
+
     }
-
-    const user = new User({ name, email, password });
-
-    await user.save();
-
-    res.json({ success:true, message:"Account created successfully" });
-
-  }catch(err){
-    res.json({ success:false, error:err.message });
-  }
 
 });
 
 
-// SIGN IN
+// -----------------------------
+// Signin API
+// -----------------------------
 app.post("/api/signin", async (req,res)=>{
 
-  const { email, password } = req.body;
+    const { email,password } = req.body;
 
-  try{
+    try{
 
-    const user = await User.findOne({ email, password });
+        const user = await User.findOne({ email,password });
 
-    if(!user){
-      return res.json({ success:false, message:"Invalid email or password" });
+        if(!user){
+            return res.json({
+                success:false,
+                message:"Invalid credentials"
+            });
+        }
+
+        res.json({
+            success:true,
+            user:{
+                name:user.name,
+                email:user.email
+            }
+        });
+
+    }catch(error){
+
+        res.json({
+            success:false,
+            error:error.message
+        });
+
     }
 
-    res.json({
-      success:true,
-      user:{
-        name:user.name,
-        email:user.email
-      }
-    });
-
-  }catch(err){
-    res.json({ success:false, error:err.message });
-  }
-
 });
 
 
-// ─────────────────────────────────────────
-// Routes
-// ─────────────────────────────────────────
+// -----------------------------
+// Message Routes
+// -----------------------------
+const messageRoutes = require("./routes/messages");
 
-const messageRoutes = require('./routes/messages');
-app.use('/api', messageRoutes);
+app.use("/api", messageRoutes);
 
 
-// Homepage route
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'home.html'));
+// -----------------------------
+// Homepage Route
+// -----------------------------
+app.get("/", (req,res)=>{
+    res.sendFile(path.join(__dirname,"home.html"));
 });
 
 
-// ─────────────────────────────────────────
+// -----------------------------
 // Start Server
-// ─────────────────────────────────────────
-
-app.listen(PORT, () => {
-  console.log(`🚀 Server running at http://localhost:${PORT}`);
-  console.log(`📡 API ready — waiting for frontend connections`);
+// -----------------------------
+app.listen(PORT,()=>{
+    console.log(`Server running on port ${PORT}`);
 });
