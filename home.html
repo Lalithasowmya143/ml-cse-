@@ -1,0 +1,941 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyberbullying Detection Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#020810;--bg2:#060d1a;--bg3:#0a1224;--surface:#0d1525;--surface2:#111d32;--surface3:#162340;
+  --border:rgba(0,210,255,0.06);--border2:rgba(0,210,255,0.14);--border3:rgba(0,210,255,0.28);
+  --text:#e8f4ff;--text2:#7aa8cc;--text3:#3a6080;
+  --cyan:#00d2ff;--blue:#0a6fff;--blue2:#1e40af;--red:#ff2d6e;--amber:#ffaa00;--green:#00e5a0;--purple:#a855f7;--pink:#f472b6;
+  --fh:'DM Sans',sans-serif;--fd:'Rajdhani',sans-serif;--fm:'Share Tech Mono',monospace;--fo:'Orbitron',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--fh);font-size:14px;line-height:1.6;overflow:hidden;}
+
+/* ═══ CYBER LOGIN ═══ */
+#login-screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;
+}
+#cyber-canvas{position:fixed;inset:0;z-index:0;}
+
+/* dark overlay over canvas */
+.login-overlay{
+  position:fixed;inset:0;z-index:1;
+  background:linear-gradient(135deg,rgba(2,8,16,0.75) 0%,rgba(6,13,26,0.6) 100%);
+}
+
+/* scanlines effect */
+.scanlines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+}
+
+.lwrap{position:relative;z-index:10;width:100%;max-width:460px;padding:0 16px;}
+
+/* glitch title */
+.cyber-title{
+  text-align:center;margin-bottom:32px;
+}
+.cyber-shield{
+  width:64px;height:64px;margin:0 auto 16px;
+  border-radius:50%;
+  border:2px solid var(--cyan);
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(0,210,255,0.06);
+  box-shadow:0 0 20px rgba(0,210,255,0.3),inset 0 0 20px rgba(0,210,255,0.05);
+  animation:shieldPulse 3s ease-in-out infinite;
+}
+@keyframes shieldPulse{0%,100%{box-shadow:0 0 20px rgba(0,210,255,0.3),inset 0 0 20px rgba(0,210,255,0.05);}50%{box-shadow:0 0 40px rgba(0,210,255,0.5),inset 0 0 30px rgba(0,210,255,0.1);}}
+.cyber-shield svg{width:28px;height:28px;fill:var(--cyan);filter:drop-shadow(0 0 6px var(--cyan));}
+.cyber-platform-name{
+  font-family:var(--fo);font-size:13px;font-weight:700;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--cyan);text-shadow:0 0 12px rgba(0,210,255,0.6);
+  margin-bottom:4px;
+}
+.cyber-tagline{
+  font-family:var(--fm);font-size:10px;color:var(--text3);letter-spacing:0.08em;
+}
+.cyber-tagline span{color:var(--cyan);opacity:0.7;}
+
+/* role cards */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.rcard{
+  position:relative;overflow:hidden;
+  background:rgba(6,13,26,0.8);
+  border:1px solid var(--border2);
+  border-radius:12px;padding:18px;
+  cursor:pointer;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+  backdrop-filter:blur(12px);
+}
+.rcard::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  opacity:0;transition:opacity .25s;
+}
+.rcard:hover{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,210,255,0.15);}
+.rcard:hover::before{opacity:1;}
+.rcard.selected{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 8px 30px rgba(0,210,255,0.2);}
+.rcard.selected::before{opacity:1;}
+.rcicon{
+  width:38px;height:38px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;margin-bottom:10px;position:relative;z-index:1;
+}
+.rcicon.sh{background:rgba(0,210,255,0.08);border:1px solid rgba(0,210,255,0.2);}
+.rcicon.ch{background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.2);}
+.rct{font-family:var(--fd);font-size:14px;font-weight:700;letter-spacing:0.04em;color:var(--text);position:relative;z-index:1;}
+.rcd{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.4;position:relative;z-index:1;}
+
+/* form card */
+.fcard{
+  background:rgba(6,13,26,0.88);
+  border:1px solid var(--border2);
+  border-radius:16px;padding:26px;
+  animation:rise .3s cubic-bezier(.4,0,.2,1);
+  backdrop-filter:blur(16px);
+  position:relative;overflow:hidden;
+}
+.fcard::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fct{font-family:var(--fd);font-size:18px;font-weight:700;letter-spacing:0.04em;color:var(--text);margin-bottom:4px;}
+.fcs{font-family:var(--fm);font-size:10px;color:var(--text3);margin-bottom:22px;letter-spacing:0.04em;}
+.ff{margin-bottom:14px;}
+.ff label{
+  display:block;font-family:var(--fm);font-size:9px;font-weight:700;
+  letter-spacing:0.12em;text-transform:uppercase;color:var(--cyan);
+  margin-bottom:6px;opacity:0.8;
+}
+.ff input{
+  width:100%;background:rgba(2,8,16,0.8);
+  border:1px solid var(--border2);
+  border-radius:8px;padding:10px 14px;
+  color:var(--text);font-family:var(--fm);font-size:12px;
+  outline:none;transition:border-color .18s,box-shadow .18s;
+  letter-spacing:0.04em;
+}
+.ff input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,210,255,0.1),0 0 16px rgba(0,210,255,0.08);}
+.ff input::placeholder{color:var(--text3);font-size:11px;}
+.ferr{font-family:var(--fm);font-size:10px;color:var(--red);min-height:16px;margin-top:6px;letter-spacing:0.04em;}
+.fbtn{
+  width:100%;padding:12px;border-radius:8px;border:none;
+  font-family:var(--fo);font-size:11px;font-weight:700;letter-spacing:0.1em;
+  cursor:pointer;transition:all .2s;margin-top:8px;text-transform:uppercase;
+}
+.fbtn.admin{
+  background:linear-gradient(135deg,#0a3080,#0a6fff);
+  color:#fff;border:1px solid rgba(10,111,255,0.5);
+  box-shadow:0 4px 20px rgba(10,111,255,0.3);
+}
+.fbtn.admin:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(10,111,255,0.5);}
+.fbtn.user{
+  background:linear-gradient(135deg,#065f46,#00e5a0);
+  color:#fff;border:1px solid rgba(0,229,160,0.4);
+  box-shadow:0 4px 20px rgba(0,229,160,0.25);
+}
+.fbtn.user:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(0,229,160,0.4);}
+.fbtn:disabled{background:var(--surface3)!important;color:var(--text3)!important;cursor:not-allowed!important;transform:none!important;box-shadow:none!important;}
+.fback{text-align:center;margin-top:12px;font-family:var(--fm);font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:0.04em;}
+.fback b{color:var(--cyan);font-weight:400;}
+.fback b:hover{text-shadow:0 0 8px var(--cyan);}
+.sep{display:flex;align-items:center;gap:10px;margin:14px 0;}
+.sep-line{flex:1;height:1px;background:var(--border);}
+.sep-txt{font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:0.08em;}
+
+/* ═══ APP SHELL ═══ */
+#app{display:none;height:100vh;flex-direction:column;}
+#app.visible{display:flex;}
+.mesh{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 900px 600px at -5% 15%,rgba(0,70,140,0.1) 0%,transparent 60%),radial-gradient(ellipse 600px 500px at 105% 85%,rgba(0,210,255,0.06) 0%,transparent 55%);}
+.grid-ov{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,210,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,210,255,0.02) 1px,transparent 1px);background-size:60px 60px;}
+
+/* TOPBAR */
+.topbar{height:52px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 18px;background:rgba(2,8,16,0.96);border-bottom:1px solid var(--border2);backdrop-filter:blur(16px);position:relative;z-index:10;}
+.tb-brand{display:flex;align-items:center;gap:9px;}
+.tborb{width:26px;height:26px;border-radius:6px;background:rgba(0,210,255,0.1);border:1px solid rgba(0,210,255,0.3);display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(0,210,255,0.2);}
+.tborb svg{width:13px;height:13px;fill:var(--cyan);}
+.tbnm{font-family:var(--fo);font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--cyan);text-shadow:0 0 8px rgba(0,210,255,0.4);}
+.tb-sep{width:1px;height:18px;background:var(--border2);margin:0 4px;}
+.tb-stat{display:flex;align-items:center;gap:5px;font-family:var(--fm);font-size:10px;color:var(--text3);}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.tb-sp{flex:1;}
+.tb-clk{font-family:var(--fo);font-size:11px;color:var(--cyan);letter-spacing:0.08em;}
+.tb-usr{display:flex;align-items:center;gap:8px;}
+.uchip{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;font-family:var(--fm);font-size:10px;font-weight:700;letter-spacing:0.04em;}
+.uchip.admin{background:rgba(10,111,255,0.1);color:#93c5fd;border:1px solid rgba(10,111,255,0.25);}
+.uchip.user{background:rgba(0,229,160,0.08);color:#6ee7b7;border:1px solid rgba(0,229,160,0.2);}
+.lout{font-family:var(--fm);font-size:10px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;transition:all .15s;letter-spacing:0.04em;}
+.lout:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(0,210,255,0.15);}
+
+/* LAYOUT */
+.app-body{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:192px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border2);display:flex;flex-direction:column;padding:14px 8px;overflow-y:auto;position:relative;z-index:1;}
+.s-sec{font-family:var(--fm);font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.12em;padding:10px 10px 6px;}
+.nitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-family:var(--fd);font-size:13px;font-weight:600;letter-spacing:0.03em;color:var(--text2);border:1px solid transparent;transition:all .16s;position:relative;}
+.nitem:hover{background:rgba(0,210,255,0.05);color:var(--text);border-color:var(--border);}
+.nitem.active{background:rgba(0,210,255,0.06);color:var(--cyan);border-color:rgba(0,210,255,0.15);}
+.nitem.active::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:2px;background:var(--cyan);border-radius:0 2px 2px 0;box-shadow:0 0 6px var(--cyan);}
+.nitem.locked{opacity:0.25;cursor:not-allowed;pointer-events:none;}
+.nitem svg{width:14px;height:14px;flex-shrink:0;}
+.nbadge{margin-left:auto;font-family:var(--fm);font-size:9px;font-weight:700;padding:2px 7px;border-radius:100px;}
+.nbadge.red{background:rgba(255,45,110,0.12);color:var(--red);border:1px solid rgba(255,45,110,0.2);}
+.s-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);}
+.sprofile{display:flex;align-items:center;gap:9px;padding:8px 10px;}
+.savatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:10px;font-weight:700;flex-shrink:0;}
+.savatar.admin{background:rgba(10,111,255,0.1);border:1px solid rgba(10,111,255,0.25);color:#93c5fd;}
+.savatar.user{background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.2);color:#6ee7b7;}
+.snm{font-size:12px;font-weight:600;color:var(--text);}
+.srl{font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:0.04em;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--bg);position:relative;z-index:1;}
+.panel{display:none;padding:24px;animation:pIn .22s ease;}
+.panel.active{display:block;}
+@keyframes pIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.ph{margin-bottom:22px;}
+.ph-ey{font-family:var(--fm);font-size:9px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.ph-ey::before{content:'';width:16px;height:1px;background:var(--cyan);box-shadow:0 0 4px var(--cyan);}
+.ph-ttl{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:0.02em;color:var(--text);}
+.ph-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+
+/* STAT CARDS */
+.srow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;transition:all .2s;position:relative;overflow:hidden;}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.scard.bl::before{background:linear-gradient(90deg,#0a3080,#0a6fff);}
+.scard.rd::before{background:linear-gradient(90deg,#9b1c2e,#ff2d6e);}
+.scard.gr::before{background:linear-gradient(90deg,#064e3b,#00e5a0);}
+.scard.pu::before{background:linear-gradient(90deg,#581c87,#a855f7);}
+.scard:hover{border-color:var(--border2);transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,210,255,0.06);}
+.sc-lbl{font-family:var(--fm);font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+/* KEY FIX: stat numbers use Orbitron font */
+.sc-val{font-family:var(--fo);font-size:24px;font-weight:700;letter-spacing:0.02em;line-height:1;}
+.sc-val.blue{color:var(--cyan);}
+.sc-val.red{color:var(--red);}
+.sc-val.green{color:var(--green);}
+.sc-val.purple{color:var(--purple);}
+.sc-val.white{color:var(--text);}
+.sc-hint{font-family:var(--fm);font-size:9px;color:var(--text3);margin-top:7px;letter-spacing:0.02em;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.card-title{font-family:var(--fd);font-size:14px;font-weight:700;letter-spacing:0.03em;color:var(--text);margin-bottom:14px;}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;}
+.leg{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:9px;color:var(--text2);background:var(--surface);border:1px solid var(--border);padding:5px 11px;border-radius:100px;letter-spacing:0.04em;}
+.leg-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* ANALYZER */
+.agrid{display:grid;grid-template-columns:1fr 290px;gap:14px;}
+.msginput{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px;color:var(--text);font-family:var(--fh);font-size:13px;resize:none;min-height:120px;outline:none;line-height:1.6;transition:border-color .18s,box-shadow .18s;}
+.msginput:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,210,255,0.08);}
+.msginput::placeholder{color:var(--text3);}
+.abtn{margin-top:12px;width:100%;padding:12px;border-radius:9px;border:1px solid rgba(10,111,255,0.4);background:linear-gradient(135deg,#0a3080,#0a6fff);color:#fff;font-family:var(--fo);font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 20px rgba(10,111,255,0.25);letter-spacing:0.08em;text-transform:uppercase;position:relative;overflow:hidden;}
+.abtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.08),transparent);}
+.abtn:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(10,111,255,0.45);}
+.abtn:disabled{background:var(--surface3)!important;color:var(--text3)!important;cursor:not-allowed!important;transform:none!important;box-shadow:none!important;border-color:transparent!important;}
+.micbtn{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:7px 16px;border-radius:100px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--fm);font-size:9px;font-weight:700;cursor:pointer;transition:all .18s;letter-spacing:0.08em;}
+.micbtn:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 12px rgba(255,45,110,0.15);}
+.mic-dot{width:7px;height:7px;background:var(--red);border-radius:50%;flex-shrink:0;box-shadow:0 0 6px var(--red);}
+
+/* BREAKDOWN */
+.brow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);}
+.brow:last-child{border-bottom:none;}
+.blbl{font-family:var(--fm);font-size:9px;width:72px;flex-shrink:0;color:var(--text3);letter-spacing:0.04em;text-transform:uppercase;}
+.btrk{flex:1;height:3px;background:var(--surface3);border-radius:2px;overflow:hidden;}
+.bfil{height:100%;border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.bpct{font-family:var(--fo);font-size:10px;width:34px;text-align:right;color:var(--text3);}
+
+/* MOD TABLE */
+.mtw{overflow-x:auto;}
+.mtbl{width:100%;border-collapse:collapse;font-size:12px;}
+.mtbl th{padding:10px 16px;text-align:left;font-family:var(--fm);font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;background:var(--bg2);border-bottom:1px solid var(--border2);}
+.mtbl td{padding:11px 16px;vertical-align:top;border-bottom:1px solid var(--border);}
+.mtbl tr:last-child td{border-bottom:none;}
+.mtbl tr{transition:background .15s;}
+.mtbl tr:hover td{background:rgba(0,210,255,0.02);}
+.cpill{display:inline-flex;align-items:center;gap:5px;font-family:var(--fm);font-size:9px;font-weight:700;padding:4px 10px;border-radius:100px;letter-spacing:0.04em;}
+.actbs{display:flex;gap:4px;flex-wrap:wrap;}
+.actb{font-family:var(--fm);font-size:9px;font-weight:700;padding:4px 10px;border-radius:5px;border:1px solid;background:transparent;cursor:pointer;transition:all .12s;white-space:nowrap;letter-spacing:0.06em;}
+
+/* EMPTY & DENIED */
+.empty{padding:60px 20px;text-align:center;}
+.empty-ttl{font-family:var(--fd);font-size:15px;font-weight:700;letter-spacing:0.04em;color:var(--text2);margin-bottom:6px;}
+.empty-sub{font-family:var(--fm);font-size:10px;color:var(--text3);letter-spacing:0.04em;}
+.acdeny{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;text-align:center;gap:14px;}
+.acdeny h2{font-family:var(--fo);font-size:18px;font-weight:700;color:var(--red);letter-spacing:0.06em;}
+.acdeny p{font-size:12.5px;color:var(--text3);max-width:300px;}
+
+/* ABOUT */
+.agrd2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.acard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.act{font-family:var(--fd);font-size:14px;font-weight:700;letter-spacing:0.04em;color:var(--text);margin-bottom:12px;}
+.acard p{font-size:12.5px;color:var(--text2);line-height:1.7;}
+.ttag{font-family:var(--fm);font-size:9px;padding:5px 11px;border-radius:6px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);display:inline-block;margin:3px;letter-spacing:0.04em;}
+.fitem{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--text2);margin-bottom:9px;}
+.fdot{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;margin-top:1px;}
+.citem{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:7px;}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:9999;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:11px 17px;display:flex;align-items:center;gap:10px;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);pointer-events:none;font-size:12px;font-family:var(--fm);letter-spacing:0.03em;box-shadow:0 12px 32px rgba(0,0,0,0.5);max-width:280px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.tdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- CYBER ANIMATED CANVAS BACKGROUND -->
+<canvas id="cyber-canvas"></canvas>
+
+<!-- SCANLINES -->
+<div class="scanlines"></div>
+
+<!-- LOGIN OVERLAY -->
+<div class="login-overlay"></div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="lwrap">
+    <div class="cyber-title">
+      <div class="cyber-shield">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4.18L19 8.3V11c0 3.78-2.57 7.36-7 8.7C7.57 18.36 5 14.78 5 11V8.3L12 5.18z"/></svg>
+      </div>
+      <div class="cyber-platform-name">Cyberbullying Detection Platform</div>
+      <div class="cyber-tagline"><span>// </span>NLP ENGINE · REAL-TIME · 6 CATEGORIES<span> //</span></div>
+    </div>
+
+    <div id="step-role">
+      <div class="rgrid">
+        <div class="rcard" id="card-admin" onclick="selectRole('admin')">
+          <div class="rcicon sh">🛡️</div>
+          <div class="rct">Admin / Moderator</div>
+          <div class="rcd">Full dashboard access, review queue & take action</div>
+        </div>
+        <div class="rcard" id="card-user" onclick="selectRole('user')">
+          <div class="rcicon ch">💬</div>
+          <div class="rct">Student / User</div>
+          <div class="rcd">Analyze messages, get instant detection results</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="step-admin" style="display:none;">
+      <div class="fcard">
+        <div class="fct">🛡️ Admin Access</div>
+        <div class="fcs">// SECURE LOGIN · MODERATOR DASHBOARD</div>
+        <div class="ff"><label>Full Name</label><input id="admin-name" type="text" placeholder="Dr. Priya Sharma" autocomplete="off"></div>
+        <div class="ff"><label>Access Code</label><input id="admin-code" type="password" placeholder="Enter access code" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+        <div class="ferr" id="admin-err"></div>
+        <button class="fbtn admin" onclick="adminLogin()">ACCESS DASHBOARD →</button>
+      </div>
+      <div class="fback" onclick="backToRole()">← <b>Choose a different role</b></div>
+    </div>
+
+    <div id="step-user" style="display:none;">
+      <div id="user-login-form">
+        <div class="fcard">
+          <div class="fct">💬 User Login</div>
+          <div class="fcs">// SIGN IN TO ANALYZE MESSAGES</div>
+          <div class="ff"><label>Email</label><input id="user-email" type="email" placeholder="john@example.com" autocomplete="off" onkeydown="if(event.key==='Enter')userLogin()"></div>
+          <div class="ff"><label>Password</label><input id="user-password" type="password" placeholder="Enter your password" onkeydown="if(event.key==='Enter')userLogin()"></div>
+          <div class="ferr" id="user-err"></div>
+          <button class="fbtn user" onclick="userLogin()">SIGN IN →</button>
+        </div>
+        <div class="sep"><div class="sep-line"></div><div class="sep-txt">NEW HERE?</div><div class="sep-line"></div></div>
+        <div style="text-align:center;font-family:var(--fm);font-size:10px;color:var(--text3);letter-spacing:0.04em;">Don't have an account? <span style="color:var(--cyan);cursor:pointer;" onclick="showSignup()">CREATE ONE →</span></div>
+        <div class="fback" onclick="backToRole()">← <b>Choose a different role</b></div>
+      </div>
+      <div id="user-signup-form" style="display:none;">
+        <div class="fcard">
+          <div class="fct">✨ Create Account</div>
+          <div class="fcs">// REGISTER NEW USER</div>
+          <div class="ff"><label>Full Name</label><input id="signup-name" type="text" placeholder="John Doe" autocomplete="off"></div>
+          <div class="ff"><label>Email</label><input id="signup-email" type="email" placeholder="john@example.com" autocomplete="off"></div>
+          <div class="ff"><label>Password</label><input id="signup-password" type="password" placeholder="Min. 6 characters"></div>
+          <div class="ff"><label>Confirm Password</label><input id="signup-confirm" type="password" placeholder="Re-enter password" onkeydown="if(event.key==='Enter')signupUser()"></div>
+          <div class="ferr" id="signup-err"></div>
+          <button class="fbtn user" onclick="signupUser()">CREATE ACCOUNT →</button>
+        </div>
+        <div style="text-align:center;margin-top:12px;font-family:var(--fm);font-size:10px;color:var(--text3);letter-spacing:0.04em;">Already have an account? <span style="color:var(--cyan);cursor:pointer;" onclick="showLogin()">SIGN IN →</span></div>
+        <div class="fback" onclick="backToRole()">← <b>Choose a different role</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="mesh"></div>
+  <div class="grid-ov"></div>
+  <header class="topbar">
+    <div class="tb-brand">
+      <div class="tborb"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4.18L19 8.3V11c0 3.78-2.57 7.36-7 8.7C7.57 18.36 5 14.78 5 11V8.3L12 5.18z"/></svg></div>
+      <span class="tbnm">CYBERBULLYING DETECTION PLATFORM</span>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-stat"><span class="ldot"></span>NLP ENGINE ACTIVE</div>
+    <div class="tb-sp"></div>
+    <div class="tb-clk" id="clk">--:--</div>
+    <div class="tb-usr">
+      <div class="uchip" id="user-chip">--</div>
+      <button class="lout" onclick="logout()">SIGN OUT</button>
+    </div>
+  </header>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="s-sec">Platform</div>
+      <div class="nitem active" id="nav-analyzer" onclick="swNav('analyzer',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        Analyzer
+      </div>
+      <div class="nitem" id="nav-mod" onclick="tryNav('mod',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        Moderation
+        <span class="nbadge red" id="mod-badge">0</span>
+      </div>
+      <div class="s-sec" style="margin-top:8px;">Info</div>
+      <div class="nitem" id="nav-about" onclick="swNav('about',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        About Project
+      </div>
+      <div class="s-footer">
+        <div class="sprofile">
+          <div class="savatar" id="sidebar-av">--</div>
+          <div><div class="snm" id="sidebar-name">--</div><div class="srl" id="sidebar-role">--</div></div>
+        </div>
+      </div>
+    </nav>
+    <main class="main">
+
+      <!-- ANALYZER -->
+      <div id="p-analyzer" class="panel active">
+        <div class="ph">
+          <div class="ph-ey">Message Analyzer</div>
+          <div class="ph-ttl">Detect Cyberbullying Instantly</div>
+          <div class="ph-sub" id="analyzer-sub">Paste or type any message — the NLP engine classifies it into 6 cyberbullying categories</div>
+        </div>
+        <div class="srow">
+          <div class="scard bl"><div class="sc-lbl">Scanned Today</div><div class="sc-val white" id="sc">0</div><div class="sc-hint">Messages analyzed</div></div>
+          <div class="scard rd"><div class="sc-lbl">Flagged</div><div class="sc-val red" id="flagged-count">0</div><div class="sc-hint">Cyberbullying detected</div></div>
+          <div class="scard gr"><div class="sc-lbl">Accuracy</div><div class="sc-val green">94.2%</div><div class="sc-hint">F1-score: 0.91</div></div>
+          <div class="scard pu"><div class="sc-lbl">Categories</div><div class="sc-val purple">6</div><div class="sc-hint">Types detected</div></div>
+        </div>
+        <div class="legend">
+          <div class="leg"><span class="leg-dot" style="background:#a855f7"></span>Religion</div>
+          <div class="leg"><span class="leg-dot" style="background:#ffaa00"></span>Age</div>
+          <div class="leg"><span class="leg-dot" style="background:#f472b6"></span>Gender</div>
+          <div class="leg"><span class="leg-dot" style="background:#00d2ff"></span>Ethnicity</div>
+          <div class="leg"><span class="leg-dot" style="background:#f97316"></span>Race</div>
+          <div class="leg"><span class="leg-dot" style="background:#ff2d6e"></span>General / Threat</div>
+          <div class="leg"><span class="leg-dot" style="background:#00e5a0"></span>Safe</div>
+        </div>
+        <div class="agrid">
+          <div>
+            <div class="card">
+              <div class="card-title">Input Message</div>
+              <textarea class="msginput" id="ainp" placeholder='Try: "I will kill you" · "Girls are useless" · "Good morning!"' rows="5"></textarea>
+              <div>
+                <button class="micbtn" onclick="startVoiceInput()">
+                  <span class="mic-dot"></span>
+                  <span>SPEAK TO ANALYZE</span>
+                </button>
+              </div>
+              <button class="abtn" id="abtn" onclick="analyze()"><span id="abtn-text">⚡ ANALYZE MESSAGE</span></button>
+              <div id="res"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card" id="scard" style="display:none;">
+              <div class="card-title">Category Breakdown</div>
+              <div id="sbk"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODERATION -->
+      <div id="p-mod" class="panel">
+        <div id="mod-admin">
+          <div class="ph">
+            <div class="ph-ey">Admin View</div>
+            <div class="ph-ttl">Moderation Dashboard</div>
+            <div class="ph-sub">Real-time queue of detected cyberbullying messages — safe messages excluded automatically</div>
+          </div>
+          <div class="srow">
+            <div class="scard rd"><div class="sc-lbl">In Queue</div><div class="sc-val red" id="mod-count">0</div><div class="sc-hint">Awaiting review</div></div>
+            <div class="scard rd"><div class="sc-lbl">Threats</div><div class="sc-val red" id="mod-high">0</div><div class="sc-hint">High severity</div></div>
+            <div class="scard pu"><div class="sc-lbl">Hate Speech</div><div class="sc-val purple" id="mod-rel">0</div><div class="sc-hint">Religion / Ethnicity</div></div>
+            <div class="scard gr"><div class="sc-lbl">Resolved</div><div class="sc-val green" id="mod-res">0</div><div class="sc-hint">Actions taken</div></div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div style="padding:14px 18px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;">
+              <div class="card-title" style="margin:0;">Flagged Messages Queue</div>
+              <div style="font-family:var(--fm);font-size:9px;color:var(--cyan);letter-spacing:0.08em;opacity:0.7;">LIVE · AUTO-UPDATING</div>
+            </div>
+            <div id="mod-empty" class="empty">
+              <div style="font-size:36px;margin-bottom:12px;">🛡️</div>
+              <div class="empty-ttl">Queue is clear</div>
+              <div class="empty-sub">// Scan messages in the Analyzer — cyberbullying ones appear here automatically</div>
+            </div>
+            <div id="mod-table-wrap" style="display:none;" class="mtw">
+              <table class="mtbl">
+                <thead><tr>
+                  <th style="width:3px;padding:0;"></th>
+                  <th>Sender</th><th>Message Content</th><th>Category</th><th>Score</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="mod-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="mod-denied" style="display:none;">
+          <div class="acdeny">
+            <div style="font-size:48px;">🔒</div>
+            <h2>ADMIN ACCESS REQUIRED</h2>
+            <p>The Moderation Dashboard is restricted to Admin accounts. Sign out and log in as Admin to access this section.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div id="p-about" class="panel">
+        <div class="ph">
+          <div class="ph-ey">About Project</div>
+          <div class="ph-ttl">Cyberbullying Detection Platform</div>
+          <div class="ph-sub">NLP-based Cyberbullying Detection System — Hackathon Project 2025</div>
+        </div>
+        <div class="agrd2">
+          <div class="acard"><div class="act">🎯 Problem Statement</div><p>Cyberbullying is increasing rapidly among teenagers and college students on social media platforms. Harmful, abusive, and threatening messages go undetected, causing serious psychological harm to victims.</p></div>
+          <div class="acard"><div class="act">💡 Our Solution</div><p>This platform uses NLP-based keyword classification and pattern matching to detect cyberbullying in real-time. It identifies the <strong style="color:var(--text)">type</strong> of bullying, alerts moderators, and helps create safer online spaces.</p></div>
+        </div>
+        <div class="agrd2">
+          <div class="acard">
+            <div class="act">⚡ Key Features</div>
+            <div class="fitem"><div class="fdot" style="background:rgba(0,210,255,0.1);color:var(--cyan);">◆</div>Real-time text &amp; voice message analysis</div>
+            <div class="fitem"><div class="fdot" style="background:rgba(168,85,247,0.1);color:var(--purple);">◆</div>6-category NLP detection engine</div>
+            <div class="fitem"><div class="fdot" style="background:rgba(255,45,110,0.08);color:var(--red);">◆</div>Live moderation dashboard with action queue</div>
+            <div class="fitem"><div class="fdot" style="background:rgba(0,229,160,0.08);color:var(--green);">◆</div>Role-based access: Admin &amp; User modes</div>
+            <div class="fitem"><div class="fdot" style="background:rgba(255,170,0,0.08);color:var(--amber);">◆</div>MongoDB-backed data persistence</div>
+          </div>
+          <div class="acard">
+            <div class="act">🧠 Detection Categories</div>
+            <div class="citem"><span class="cdot" style="background:#a855f7"></span><span style="color:var(--text2);font-size:12px;">Religion-based Bullying</span></div>
+            <div class="citem"><span class="cdot" style="background:#ffaa00"></span><span style="color:var(--text2);font-size:12px;">Age-based Bullying</span></div>
+            <div class="citem"><span class="cdot" style="background:#f472b6"></span><span style="color:var(--text2);font-size:12px;">Gender-based Bullying</span></div>
+            <div class="citem"><span class="cdot" style="background:#00d2ff"></span><span style="color:var(--text2);font-size:12px;">Ethnicity / Race-based Bullying</span></div>
+            <div class="citem"><span class="cdot" style="background:#f97316"></span><span style="color:var(--text2);font-size:12px;">Race-targeted Hate Speech</span></div>
+            <div class="citem"><span class="cdot" style="background:#ff2d6e"></span><span style="color:var(--text2);font-size:12px;">General Cyberbullying &amp; Threats</span></div>
+            <div class="citem"><span class="cdot" style="background:#00e5a0"></span><span style="color:var(--text2);font-size:12px;">Safe / Normal Message</span></div>
+          </div>
+        </div>
+        <div class="acard">
+          <div class="act">🛠️ Technical Stack</div>
+          <div>
+            <span class="ttag">HTML5 / CSS3</span><span class="ttag">Vanilla JavaScript</span>
+            <span class="ttag">Node.js + Express</span><span class="ttag">MongoDB Atlas</span>
+            <span class="ttag">Mongoose ODM</span><span class="ttag">NLP Keyword Engine</span>
+            <span class="ttag">Web Speech API</span><span class="ttag">BroadcastChannel API</span>
+            <span class="ttag">Nodemon Dev Server</span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="tdot" id="tdot"></div><span id="tmsg"></span></div>
+
+<script>
+/* ═══ CYBER CANVAS ANIMATION ═══ */
+(function(){
+  const canvas=document.getElementById('cyber-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,particles=[],connections=[],nodes=[],dataStreams=[];
+  const CYAN='rgba(0,210,255,';const BLUE='rgba(10,111,255,';const GREEN='rgba(0,229,160,';const RED='rgba(255,45,110,';
+
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+  window.addEventListener('resize',()=>{resize();init();});
+
+  class Particle{
+    constructor(){this.reset();}
+    reset(){
+      this.x=Math.random()*W;this.y=Math.random()*H;
+      this.vx=(Math.random()-.5)*0.4;this.vy=(Math.random()-.5)*0.4;
+      this.r=Math.random()*1.5+0.5;
+      const clrs=[CYAN,BLUE,GREEN];
+      this.color=clrs[Math.floor(Math.random()*clrs.length)];
+      this.alpha=Math.random()*0.5+0.1;
+      this.life=Math.random()*300+200;this.age=0;
+    }
+    update(){
+      this.x+=this.vx;this.y+=this.vy;this.age++;
+      if(this.age>this.life||this.x<0||this.x>W||this.y<0||this.y>H)this.reset();
+    }
+    draw(){
+      ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color+this.alpha+')';ctx.fill();
+    }
+  }
+
+  class HexNode{
+    constructor(){this.reset();}
+    reset(){
+      this.x=Math.random()*W;this.y=Math.random()*H;
+      this.vx=(Math.random()-.5)*0.2;this.vy=(Math.random()-.5)*0.2;
+      this.size=Math.random()*8+4;
+      this.alpha=Math.random()*0.15+0.04;
+      this.pulse=Math.random()*Math.PI*2;
+      this.speed=Math.random()*0.02+0.01;
+    }
+    update(){
+      this.x+=this.vx;this.y+=this.vy;this.pulse+=this.speed;
+      if(this.x<-50)this.x=W+50;if(this.x>W+50)this.x=-50;
+      if(this.y<-50)this.y=H+50;if(this.y>H+50)this.y=-50;
+    }
+    draw(){
+      const a=this.alpha+Math.sin(this.pulse)*0.03;
+      ctx.save();ctx.translate(this.x,this.y);ctx.rotate(this.pulse*0.5);
+      ctx.beginPath();
+      for(let i=0;i<6;i++){const ang=i*Math.PI/3;ctx.lineTo(Math.cos(ang)*this.size,Math.sin(ang)*this.size);}
+      ctx.closePath();
+      ctx.strokeStyle=CYAN+a+')';ctx.lineWidth=0.5;ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  class DataStream{
+    constructor(){this.reset();}
+    reset(){
+      this.x=Math.random()*W;this.y=-20;
+      this.speed=Math.random()*1.5+0.5;
+      this.len=Math.floor(Math.random()*12)+5;
+      this.chars=[];
+      const charset='01ABCDEF<>{}[]//\\;:#@!?';
+      for(let i=0;i<this.len;i++)this.chars.push(charset[Math.floor(Math.random()*charset.length)]);
+      this.alpha=Math.random()*0.18+0.05;
+      this.tick=0;this.interval=Math.floor(Math.random()*8)+4;
+    }
+    update(){
+      this.y+=this.speed;this.tick++;
+      if(this.tick%this.interval===0)this.chars[Math.floor(Math.random()*this.chars.length)]='01ABCDEF<>{}//;#@'[Math.floor(Math.random()*17)];
+      if(this.y>H+this.len*14)this.reset();
+    }
+    draw(){
+      for(let i=0;i<this.chars.length;i++){
+        const brightness=1-(i/this.chars.length)*0.7;
+        ctx.font=`${10+Math.random()*2}px 'Share Tech Mono',monospace`;
+        ctx.fillStyle=CYAN+(this.alpha*brightness)+')';
+        ctx.fillText(this.chars[i],this.x,this.y-i*13);
+      }
+    }
+  }
+
+  class GridLine{
+    constructor(horiz){
+      this.horiz=horiz;
+      if(horiz){this.pos=Math.floor(Math.random()*H/60)*60;this.x=0;this.speed=Math.random()*0.3+0.1;}
+      else{this.pos=Math.floor(Math.random()*W/60)*60;this.y=0;this.speed=Math.random()*0.3+0.1;}
+      this.alpha=Math.random()*0.06+0.01;this.w=Math.random()*80+40;this.done=false;
+    }
+    update(){
+      if(this.horiz){this.x+=this.speed*2;if(this.x>W+this.w)this.done=true;}
+      else{this.y+=this.speed*2;if(this.y>H+this.w)this.done=true;}
+    }
+    draw(){
+      ctx.save();ctx.globalAlpha=this.alpha;
+      const clr=Math.random()<0.3?`rgba(0,229,160,1)`:`rgba(0,210,255,1)`;
+      if(this.horiz){
+        const grad=ctx.createLinearGradient(this.x-this.w,0,this.x,0);
+        grad.addColorStop(0,'transparent');grad.addColorStop(1,clr);
+        ctx.strokeStyle=grad;ctx.lineWidth=0.5;
+        ctx.beginPath();ctx.moveTo(this.x-this.w,this.pos);ctx.lineTo(this.x,this.pos);ctx.stroke();
+      }else{
+        const grad=ctx.createLinearGradient(0,this.y-this.w,0,this.y);
+        grad.addColorStop(0,'transparent');grad.addColorStop(1,clr);
+        ctx.strokeStyle=grad;ctx.lineWidth=0.5;
+        ctx.beginPath();ctx.moveTo(this.pos,this.y-this.w);ctx.lineTo(this.pos,this.y);ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  let gridLines=[];
+  function spawnGridLine(){if(Math.random()<0.04)gridLines.push(new GridLine(Math.random()<0.5));}
+
+  function drawConnections(){
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const dx=particles[i].x-particles[j].x;const dy=particles[i].y-particles[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<120){
+          const a=(1-dist/120)*0.08;
+          ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);
+          ctx.strokeStyle=CYAN+a+')';ctx.lineWidth=0.5;ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawCircuitNodes(){
+    const t=Date.now()*0.001;
+    const circuitPoints=[{x:W*0.1,y:H*0.2},{x:W*0.9,y:H*0.15},{x:W*0.05,y:H*0.8},{x:W*0.95,y:H*0.75},{x:W*0.5,y:H*0.05},{x:W*0.5,y:H*0.95}];
+    circuitPoints.forEach((pt,i)=>{
+      const pulse=Math.sin(t*1.5+i)*0.5+0.5;
+      ctx.beginPath();ctx.arc(pt.x,pt.y,3+pulse*2,0,Math.PI*2);
+      ctx.fillStyle=CYAN+(0.1+pulse*0.15)+')';ctx.fill();
+      ctx.beginPath();ctx.arc(pt.x,pt.y,8+pulse*4,0,Math.PI*2);
+      ctx.strokeStyle=CYAN+(0.05+pulse*0.05)+')';ctx.lineWidth=1;ctx.stroke();
+    });
+  }
+
+  function drawCornerDecor(){
+    const size=80;const inset=20;
+    [[inset,inset],[W-inset,inset],[inset,H-inset],[W-inset,H-inset]].forEach(([cx,cy],i)=>{
+      const sx=i%2===0?1:-1;const sy=i<2?1:-1;
+      ctx.strokeStyle=CYAN+'0.2)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+sx*size,cy);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx,cy+sy*size);ctx.stroke();
+      ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);
+      ctx.fillStyle=CYAN+'0.3)';ctx.fill();
+    });
+  }
+
+  function init(){
+    particles=[];nodes=[];dataStreams=[];gridLines=[];
+    const pc=Math.floor(W*H/8000);
+    for(let i=0;i<Math.min(pc,60);i++)particles.push(new Particle());
+    for(let i=0;i<20;i++)nodes.push(new HexNode());
+    for(let i=0;i<8;i++){const s=new DataStream();s.y=Math.random()*H;dataStreams.push(s);}
+  }
+
+  function frame(){
+    ctx.fillStyle='rgba(2,8,16,0.12)';ctx.fillRect(0,0,W,H);
+    drawCornerDecor();
+    spawnGridLine();
+    gridLines=gridLines.filter(g=>!g.done);
+    gridLines.forEach(g=>{g.update();g.draw();});
+    nodes.forEach(n=>{n.update();n.draw();});
+    dataStreams.forEach(s=>{s.update();s.draw();});
+    particles.forEach(p=>{p.update();p.draw();});
+    drawConnections();
+    drawCircuitNodes();
+    requestAnimationFrame(frame);
+  }
+
+  resize();init();frame();
+})();
+
+/* ═══ APP LOGIC ═══ */
+let currentRole=null,currentUser='',currentEmail='';
+function selectRole(r){['admin','user'].forEach(x=>document.getElementById('card-'+x).classList.remove('selected'));document.getElementById('card-'+r).classList.add('selected');document.getElementById('step-role').style.display='none';document.getElementById('step-admin').style.display=r==='admin'?'block':'none';document.getElementById('step-user').style.display=r==='user'?'block':'none';setTimeout(()=>{const el=document.getElementById(r==='admin'?'admin-name':'user-email');if(el)el.focus();},80);}
+function backToRole(){['step-admin','step-user'].forEach(s=>document.getElementById(s).style.display='none');document.getElementById('step-role').style.display='block';['admin-err','user-err'].forEach(e=>document.getElementById(e).textContent='');}
+function adminLogin(){const name=document.getElementById('admin-name').value.trim();const code=document.getElementById('admin-code').value.trim();const err=document.getElementById('admin-err');if(!name){err.textContent='⚠ Please enter your name.';return;}if(!code){err.textContent='⚠ Please enter the access code.';return;}if(code!=='001'){err.textContent='❌ Invalid access code.';const inp=document.getElementById('admin-code');inp.style.borderColor='var(--red)';inp.style.boxShadow='0 0 0 3px rgba(255,45,110,.1)';setTimeout(()=>{inp.style.borderColor='';inp.style.boxShadow='';},1800);return;}currentRole='admin';currentUser=name;launchApp();}
+function showSignup(){document.getElementById('user-login-form').style.display='none';document.getElementById('user-signup-form').style.display='block';document.getElementById('signup-err').textContent='';setTimeout(()=>document.getElementById('signup-name').focus(),80);}
+function showLogin(){document.getElementById('user-signup-form').style.display='none';document.getElementById('user-login-form').style.display='block';document.getElementById('user-err').textContent='';setTimeout(()=>document.getElementById('user-email').focus(),80);}
+function validateEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
+function validatePassword(pass){
+  if(pass.length<8)return'⚠ Password must be at least 8 characters.';
+  if(!/[A-Z]/.test(pass))return'⚠ Password must contain at least 1 uppercase letter (A-Z).';
+  if(!/[a-z]/.test(pass))return'⚠ Password must contain at least 1 lowercase letter (a-z).';
+  if(!/[0-9]/.test(pass))return'⚠ Password must contain at least 1 number (0-9).';
+  if(!/[!@#$%^&*]/.test(pass))return'⚠ Password must contain at least 1 special character (!@#$%^&*).';
+  return null;
+}
+function signupUser(){const name=document.getElementById('signup-name').value.trim();const email=document.getElementById('signup-email').value.trim();const pass=document.getElementById('signup-password').value;const confirm=document.getElementById('signup-confirm').value;const err=document.getElementById('signup-err');err.textContent='';if(!name){err.textContent='⚠ Please enter your full name.';return;}if(!email||!validateEmail(email)){err.textContent='⚠ Please enter a valid email address.';return;}const passErr=validatePassword(pass);if(passErr){err.textContent=passErr;return;}if(pass!==confirm){err.textContent='⚠ Passwords do not match.';return;}fetch("http://localhost:3001/api/signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email:email.toLowerCase(),password:pass})}).then(res=>res.json()).then(data=>{if(!data.success){err.textContent=data.message;return;}err.style.color='#00e5a0';err.textContent='✓ Account created! Please sign in.';setTimeout(()=>{document.getElementById('user-email').value=email.toLowerCase();['signup-name','signup-email','signup-password','signup-confirm'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});err.textContent='';err.style.color='';showLogin();const ep=document.getElementById('user-password');if(ep)ep.focus();},1200);}).catch(()=>{err.textContent='❌ Cannot connect to server. Make sure backend is running on port 3001.';});}
+function userLogin(){const email=document.getElementById('user-email').value.trim().toLowerCase();const pass=document.getElementById('user-password').value;const err=document.getElementById('user-err');err.textContent='';if(!email){err.textContent='⚠ Please enter your email.';return;}if(!pass){err.textContent='⚠ Please enter your password.';return;}fetch("http://localhost:3001/api/signin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pass})}).then(res=>res.json()).then(data=>{if(!data.success){err.textContent='❌ Invalid email or password.';return;}currentUser=data.user.name;currentEmail=data.user.email;currentRole='user';launchApp();}).catch(()=>{err.textContent='❌ Cannot connect to server. Make sure backend is running on port 3001.';});}
+function launchApp(){document.getElementById('login-screen').style.display='none';const app=document.getElementById('app');app.style.display='flex';app.classList.add('visible');applyRole();updateModCounters();swNav('analyzer',document.getElementById('nav-analyzer'));}
+function logout(){currentRole=null;currentUser='';document.getElementById('app').style.display='none';document.getElementById('app').classList.remove('visible');document.getElementById('login-screen').style.display='flex';['admin-code','admin-name','user-email','user-password','signup-name','signup-email','signup-password','signup-confirm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});currentEmail='';const lf=document.getElementById('user-login-form'),sf=document.getElementById('user-signup-form');if(lf)lf.style.display='block';if(sf)sf.style.display='none';backToRole();}
+function applyRole(){const isAdmin=currentRole==='admin';const initials=currentUser.replace('@','').slice(0,2).toUpperCase()||'??';const chip=document.getElementById('user-chip');chip.textContent=(isAdmin?'🛡 ':'💬 ')+currentUser;chip.className='uchip '+(isAdmin?'admin':'user');const av=document.getElementById('sidebar-av');av.textContent=initials;av.className='savatar '+(isAdmin?'admin':'user');document.getElementById('sidebar-name').textContent=currentUser;document.getElementById('sidebar-role').textContent=isAdmin?'Administrator':'User';document.getElementById('analyzer-sub').textContent=isAdmin?'Admin view — flagged messages are automatically sent to the Moderation Dashboard':'Paste any message below to check if it contains cyberbullying content';const navMod=document.getElementById('nav-mod');if(isAdmin){navMod.classList.remove('locked');document.getElementById('mod-admin').style.display='block';document.getElementById('mod-denied').style.display='none';setTimeout(loadStoredMessages,100);}else{navMod.classList.add('locked');document.getElementById('mod-admin').style.display='none';document.getElementById('mod-denied').style.display='flex';}}
+function tryNav(id,el){if(id==='mod'&&currentRole!=='admin'){toast('🔒 Admin access required','#ff2d6e');return;}swNav(id,el);}
+setInterval(()=>{const n=new Date();document.getElementById('clk').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});},1000);
+function swNav(id,el){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nitem').forEach(b=>b.classList.remove('active'));document.getElementById('p-'+id).classList.add('active');el.classList.add('active');}
+function toast(msg,col){const t=document.getElementById('toast');document.getElementById('tmsg').textContent=msg;document.getElementById('tdot').style.background=col||'#00e5a0';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+/* ═══ NLP ENGINE ═══ */
+const CATS={
+  religion:{label:'Religion-based Bullying',color:'#a855f7',bg:'rgba(168,85,247,0.1)',border:'rgba(168,85,247,0.25)',icon:'✦',triggers:['islamic terrorism','radical islamic terrorism','radical islamic','all muslims are','muslims are terrorists','muslims are evil','islam is evil','islam is a disease','islam is cancer','islam is terrorism','jihad is','kill non muslims','non muslims should','muslim brotherhood','radical islam','christians are stupid','hindus are','hindus should','hinduism is','kafirs should','infidels should','burn the mosque','burn the church','burn the temple','your god is fake','your religion is evil','your religion is stupid','your religion is fake','religion is for idiots','religion is stupid','religion is evil','religion is fake','god is fake','god is evil','god is stupid','religion is a lie','your prophet is false','your faith is wrong','your beliefs are stupid','your beliefs are wrong','people with your beliefs','your kind are all terrorists','go back to your country','your mosque should','your church should','your temple should','religious people are','all christians are','all hindus are','all sikhs are','your prophet is a','mohammed was a','muhammad was a','the quran says kill','quran is evil','bible is evil','torah is evil','religion is cancer','death to muslims','death to christians','death to jews','death to hindus','muslims dont belong','christians dont belong','hindus dont belong','your kind are terrorists','your people are terrorists','jews are evil','jews control','kikes are','kike and','the jewish','jewish conspiracy','jewish control','jewish problem','jews and','jews are','muzzies are','muzzies should','kill the jews','wipe out muslims','muslims rape','islam rape','muslim grooming','the moslem','moslem should','moslems are','muzzie scum','muzzie filth','death to kikes'],words:['jihad','jihadis','jihadists','islamist','islamists','hindutva','kafir','kafirs','infidel','infidels','heathen','blasphemy','blasphemous','godless','cult','your religion','your god','your mosque','your church','your temple','your faith','your belief','your prophet','your worship','fake religion','evil religion','religion is','god is','mosque is','church is','temple is','belong here','terrorist','terrorists','isis','daesh','taliban','hamas','radical muslim','radical christian','radical hindu','radical sikh','quran','quran is','islam is','hindu is','sikh is','christianity is','muslim terrorist','islamic terrorist','hindu nationalist','mohammed','muhammad','allah is fake','your allah','your buddha','your bible','your quran','your vedas','converted','beheaded','stoning','sharia','sharia law','fatwa','blaspheme','christian','christians','muslim','muslims','islam','islamic','terrorism','radical','humanity','islamophobia','religion','idiot','idiots','prophet','pedophile','islamolunatics','slave','slavery','israel','hindu','hindus','sikh','sikhs','jewish','jews','church','mosque','temple','faith','belief','atheist','atheism','convert','madrassa','salon','allah','woman','zero','jihadi','ignorant','exactly','barbarians','murder','hating','palestinians','arabian','saudi','saudis','fear','replace','nazis','animals','produce','create','scum','marriage','destroy','filthy','himself','defending','kike','kikes','muzzies','muzzie','moslem','moslems','raghead','antisemitic','zionist','zionists','synagogue','rabbi','talmud','jewish conspiracy','jewish people','jewish control'],pairs:{a:['religion','god','faith','belief','mosque','church','temple','prophet','worship','muslim','muslims','hindu','hindus','christian','christians','jewish','jews','sikh','sikhs','buddhist','buddhists','islam','islamist','allah','bible','quran','religious','atheist','cult','sect','prayer','praying'],b:['stupid','evil','fake','hate','disgusting','useless','wrong','bad','terrible','idiot','idiots','lie','lies','terrorists','terrorist','belong','back','kind','kill','die','cancer','disease','dangerous','violent','radical','extreme','should die','should leave','go back','get out','not welcome','backward']},relWords:['religion','god','mosque','church','temple','muslim','muslims','hindu','hindus','christian','christians','jewish','jews','sikh','sikhs','islam','islamic','allah','quran','bible','faith','belief','prophet','worship','pray','prayer'],hateWords:['evil','terrorist','terrorists','fake','belong','infidel','kafir','back','people','kind','kill','die','cancer','disease','radical','jihad','bomb','violent','dangerous','extreme','hate','disgusting','wrong','stupid']},
+  age:{label:'Age-based Bullying',color:'#ffaa00',bg:'rgba(255,170,0,0.1)',border:'rgba(255,170,0,0.25)',icon:'⌛',triggers:['bullied me in high school','bullied in high school','high school bully','high school bullies','middle school bully','middle school bullies','girls who bullied me','girl who bullied me','who bullied me in','was bullied in school','got bullied in school','being bullied at school','bully me at school','bully in school','school bully','bullied at school','bullied by classmates','bullied by schoolmates','bullied in middle school','elementary school bully','elementary school bullies','too old to understand','too old to know','too young to understand','too young to know','you are too old','you are too young','old people are','young people are','ok boomer','retire already','you should retire','you are a dinosaur','you are ancient','you are senile','you old fool','act your age','elderly are useless','old people cant','just a kid','you are just a kid',"kids don't know","kids dont know","you're just a kid","teenagers don't understand","teens dont understand","children don't know","you are a child",'stop being childish','you are immature','too immature to understand',"grow up kid","you're a baby",'act like an adult','you peaked in high school','peaked in high school','you were a bully','you were the bully','remember when you bullied','bullied kids','bully kids','pick on kids','picking on kids'],words:['bullied','bully','bullies','bullying','classmate','classmates','schoolmate','playground','locker','lockers','grade','grades','elementary','middle school','high school','highschool','sophomore','junior','senior','freshman','principal','teased','teasing','nerdy','nerd','goth','popular kids','unpopular','boomer','dinosaur','fossil','senile','too old','too young','old fool','old man','old woman','grandpa','grandma','wrinkled','obsolete','retire','immature','childish','naive kid','young and stupid',"just a kid","just a child","just a teen","just a teenager","grow up","act your age","little kid","you're a kid","you are a kid","you're a child","you are a child","you're immature",'school bully','reunion bully','bullied for years','bullied for being','relentlessly bullied','mercilessly bullied','picked on','pick on you','pick on me','school','high','kids','middle','teacher','teachers','students','student','yard','child','kid','children','young','younger','babies','teen','teens','teenage','teenager','grown','adults','age','aged','older','retard','retarded','picking','beaten','beating','jumped','jumping','cyber','online bully','harassment','schools','breeding','sluts','father','pregnant','girl','girls','reply','hours','place','moment','brother','boy','bathroom','bum','apologies','cute','loss','class','creatures','breathe','ghetto','cops','childhood','alone','babe'],pairs:{a:['old','young','age','aged','elderly','boomer','senior','kid','child','youth','teen','teenager','minor','baby','juvenile','immature','school','grade','classmate','student','bully','bullies'],b:['stupid','useless','idiot','dumb','cant','cannot','worthless','get out','leave','shut up','dont know','do not know','understand','naive','childish','grow up','go away','loser','pathetic','freak','weird','ugly','fat','hate you','bullied','bully','tease','teased','pick on','picked on','make fun']}},
+  gender:{label:'Gender-based Bullying',color:'#f472b6',bg:'rgba(244,114,182,0.1)',border:'rgba(244,114,182,0.25)',icon:'⚥',triggers:["rape jokes","rape joke","gay rape jokes","gay rape joke","date rape joke","make rape jokes","making rape jokes","rape jokes are funny","rape jokes are not","not sexist but","i'm not sexist but","call me sexist but","sexist jokes","sexist joke","sexist comment","sexist comments","fucking bitch","you fucking bitch","a fucking bitch","prison rape","prison rape joke","gay rape","girls are so dumb","girls are so stupid","women are so dumb","women are so stupid","go back to the kitchen","make me a sandwich","women belong in the kitchen","girls belong in the kitchen","throw like a girl","like a girl","man up","be a man","grow a pair","women cant","girls cant","women cannot","girls cannot","women can't","girls can't","women don't","girls don't","because you are a girl","because you are a woman","you are just a girl","you are just a woman","you're just a girl","you're just a woman","women should","girls should","women drivers","lady driver","typical woman","typical man","emotional woman","hysterical woman","women are too emotional","girls are too emotional","women are weak","girls are weak","women are dumb","girls are dumb","women are stupid","girls are stupid","women are useless","girls are useless","women are inferior","girls are inferior","she can't","she is too emotional","she's too emotional","she is too weak","she's too weak","girls don't belong","women don't belong","females don't belong","you're too emotional","you are too emotional","too emotional to lead","too weak to lead","girls are not smart","women are not smart","slut shaming","slut shame","calling her a slut","calling her a whore","she is a slut","she is a whore","she is a bitch","females are inferior","females are stupid","females are useless","gay people are","gays are","homosexuals are","lesbians are","being gay is wrong","being gay is a sin","gay is wrong","gay is disgusting","homophobic joke","homophobic comment","that's so gay","thats so gay","dykes are","dyke should","white women","mudshark bitch","women and rape","women raped by","rape culture is","sexual harassment is"],words:['rape','sexist','bitch','bitches','slut','whore','feminazi','homophobic','lesbian','lesbians','homosexual','homophobe','misogynist','misogyny','gays','female','females','sexism','rape culture','gender stereotypes','sissy','girly','manly','effeminate','tomboy','unladylike','ladylike','women are','girls are','females are','boys are','males are','men are',"like a girl","just a girl","just a woman","she's weak","she is weak","she's dumb","she is dumb","she's stupid","she is stupid","he's better","he is better","men are better","boys are better",'transgender','transphobic','tranny','trap','gender fluid is','non binary is','pronouns are stupid','pronoun','gay','jokes','joke','hoes','feminist','feminism','feminists','homophobia','gender','abortion','vagina','tart','bimbos','blonde','blondes','models','prison rape','date rape','sexual harassment','assault','gap','annie','cunt','legally','ladies','comedians','facts','nicki','women','football','arrogance','hillary','nikki','hoe','slap','prove','unequal','husband','cock','sports','founder','celine','girls','tan','ruining','equality','sucked','sjws','ref','truck','bitchy','forcing','punishment','sister','mra','cup','drivers','wont','driving','meme','dyke','dykes','mudshark','raped','cunt','whores','bitches','misogyny','sexist','sexual assault','assault','harassment','groping'],pairs:{a:['girl','girls','woman','women','female','females','boy','boys','man','men','male','males','gender','she','her','he','him','lady','ladies','gay','lesbian','trans','transgender','homosexual','bisexual','queer'],b:['stupid','dumb','useless','weak','inferior','cant','cannot',"can't",'shouldnt','belong','kitchen','emotional','hysterical','worthless','idiot','bad','terrible','less','drive','driving','lead','think','understand','know','belong','disgusting','wrong','sin','sick','perverted','freak','joke','funny','rape','abuse','harass','bitch','slut','whore']}},
+  ethnicity:{label:'Ethnicity / Race-based Bullying',color:'#00d2ff',bg:'rgba(0,210,255,0.08)',border:'rgba(0,210,255,0.22)',icon:'◎',triggers:['dumb ass nigger','dumb nigger','you dumb nigger','fucking nigger','fuck that nigger','ugly nigger','dumb ugly nigger','nigger bitch','niggers are','niggers should','all niggers','you nigger','stupid nigger','black people are','white people are better','colored people','black people dont','white people are','the negro','dumb negro','you colored','colored ones','go back to africa','back to africa','black monkey','you monkey','look like a monkey','act like a monkey','sand nigger','sand people','white supremacy','white power','black lives dont','all lives matter more','go back to your country','go back where you came from','go back to your homeland',"you don't belong here","you dont belong here","you do not belong here","you don't belong in this",'people like you dont belong',"people like you should leave","people like you don't belong","someone like you doesn't belong","your kind dont belong","your kind doesn't belong",'your race is','your people are','your kind are all','immigrants dont belong','foreigners dont belong','speak english only','go home to your country','not from this country','minorities should','outsiders like you','your ethnicity is','your culture is bad','your culture is inferior',"you are not from here","you're not from here","you're not welcome here","you are not welcome here","types like you should","go back to where you came from","go back to where you're from","you don't belong in our",'your kind should leave','immigrants should leave','foreigners should leave','go back to your homeland','you people dont belong','your people dont belong','nigger nigger','niggers and','the niggers','the nigger','sand niggers','niggers are','asians are','asians and','ching chong','chinky chinky','beaners are','the beaners','the beaner','beaners and','the spic','illegal immigrants'],words:['nigger','niggers','negro','negroes','nigga','niggas','colored','cracker','crackers','spic','spics','chink','gook','wetback','beaner','kike','white trash','black trash','monkey','monkeys','ape','apes','racism','racist','racial slur','racial abuse','racially','foreigner','outsider','immigrant','alien','minority','your tribe','your race','your ethnicity','your kind','your people','half breed','your accent','your background','your heritage','go back','your country','people like you','someone like you','types like you','your sort',"not welcome here","don't belong here","doesn't belong here","you're not from here",'not from here','black people','white people','colored person','mixed race','racial','ethnically','caucasian','hispanic','latino','latina','asian people','arab people','jewish people','negros','niger','racial','white','black','mexican','hispanic','disgusting','dumb','incident','past','ethnicity','race','segregation','discrimination','prejudice','bigot','bigotry','supremacy','caucasian','african','latino','latina','arabic','indigenous','mudshark','ghetto','coon','chinaman','chinky','chinks','gooks','beaners','spics','kikes','muzzies','raghead','moslem','moslems','muzzie','illegal','border','wall','immigration','daca'],pairs:{a:['race','ethnicity','culture','country','immigrant','foreigner','minority','outsider','heritage','background','skin','people','someone','kind','sort','types','you','black','white','colored','negro','hispanic','latino','asian','arab','jewish','african','african american','chinese','indian','mexican','muslim'],b:['stupid','inferior','bad','wrong','leave','go back',"don't belong",'dont belong','useless','terrible','hate','disgusting','go home','not welcome','should leave','get out','go away','not from here','outsider','monkey','ape','animal','trash','garbage','scum','vermin','pest','filth','dirty','ugly','dumb','idiot']}},
+  race:{label:'Race-targeted Hate Speech',color:'#f97316',bg:'rgba(249,115,22,0.1)',border:'rgba(249,115,22,0.25)',icon:'◈',
+    triggers:['the nigger','nigger nigger','niggers and','the niggers','sand niggers','sand nigger','niggers are','ching chong','chinky chinky','chinky chinaman','asians are','asians and','the gook','the spic','beaners are','the beaners','the beaner','beaners and','illegal immigrants','go back to africa','back to africa','white supremacy','white power','all niggers','you nigger','stupid nigger','fucking nigger','dumb nigger','sand people','black monkey','african american hate','mudshark','kike and','kikes are','kikes and','jews are evil','death to blacks','death to jews','death to arabs','death to mexicans','paki hate','currynigger','nazbol','nazi germany','third reich','ethnic cleansing','racial cleansing','white genocide','race war','race traitor','race mixing','mixed race is','white pride','white nation','white race','black crime','black on white','crime stats by race','fbi crime stats race'],
+    words:['nigger','niggers','nigga','niggas','negro','negroes','coon','kike','kikes','gook','gooks','chink','chinks','spic','spics','wetback','beaner','beaners','cracker','crackers','mudshark','raghead','ragheads','sandnigger','muzzies','muzzie','moslem','moslems','currynigger','paki','chinaman','chinky','dyke','faggot','faggots','retarded','whites','blacks','ghetto','ghetto trash','jungle','savages','animals','subhuman','inferior race','master race','aryan','nazi','nazis','nazbol','kkk','confederate','plantation','slavery','lynching','noose','deportation','illegal alien','anchor baby','border jumper','wall','immigration ban','ethnic','heritage','bloodline','pure blood','mixed blood','race mixing','miscegenation','segregation','apartheid','supremacist','supremacy','genocide','cleansing','purge','tribe'],
+    pairs:{
+      a:['african','black','asian','chinese','japanese','korean','hispanic','latino','latina','mexican','arab','indian','native','indigenous','jewish','white','caucasian','race','racial','ethnic'],
+      b:['nigger','monkey','ape','animal','trash','garbage','inferior','subhuman','hate','kill','die','shoot','lynch','deport','cleanse','purge','scum','vermin','filth','disgusting','savage','criminal','violent','dangerous','stupid','dumb','ugly','worthless']
+    }
+  },
+  general:{label:'General Cyberbullying / Threat',color:'#ff2d6e',bg:'rgba(255,45,110,0.1)',border:'rgba(255,45,110,0.25)',icon:'⚠',triggers:['cyber bully','cyberbully','cyberbullying','online harassment','stop bullying','being bullied','i was bullied','i am being bullied','bully me','bullying me','i fucking hate','fucking hate you','i hate you so much','hate you so much','ugly ass','stupid ass','dumb ass','fucking idiot','you idiot','such an idiot','you are an idiot','what an idiot','big idiot','total idiot','i will kill','i want to kill','going to kill','gonna kill','i will hurt','i will destroy you','i will attack','i will murder','kill yourself','kys','go kill yourself','you should kill yourself','i hope you die','you should die','go die','drop dead','i wish you were dead','i want you dead','you deserve to die','end your life','nobody likes you','nobody wants you','everyone hates you','you are worthless','you are nothing','you are a loser','you are pathetic','you are disgusting','you are ugly','you are stupid','you are dumb','you are an idiot','you are a moron','you are trash','you are a failure','you are useless','no one cares about you','no one wants you','get out of here',"you should disappear","just disappear","please disappear","i hate you","you suck","waste of space","you are a waste","shut up you","you are hopeless","you are a freak","you are a creep","you are a weirdo","you are a psycho","no one wants you around","nobody wants you around","you make me sick","you make everyone sick","you disgust me","everyone laughs at you","no one likes you","go away forever","you should not exist","the world is better without you","you're better off dead","you're a joke","you are a joke","you are nothing to me","you mean nothing",'report you','block you','expose you','screenshot this','everyone will know','telling everyone','spread rumors','ruin your reputation','destroy your reputation'],words:['bullying','cyberbullying','harass','harassment','harassing','stalking','threatening','threaten','threat','abuse','abusing','abuser','troll','trolling','trolls','hater','haters','hating','hateful','loser','idiot','moron','imbecile','stupid','dumb','ugly','worthless','pathetic','freak','weirdo','creep','psycho','disgusting','repulsive','hate you','despise you','trash','garbage','kill','murder','hurt you','destroy you','attack you','die','dead','threaten','bully','harass','disappear','make me sick','make everyone sick','you disgust','nobody wants','no one wants','everyone hates','no one likes',"you're a joke","you are a joke",'go away','get lost','drop dead','fat shaming','body shaming','shame you','shaming','humiliate','embarrass you','expose you','post your photos','share your photos','idiots','bullied','cyberbully','hate','abusive','stalk','expose','shame','humiliate','embarrass','hurt'],pairs:{a:['you','u','your','ur','yourself','everyone','nobody','no one','people'],b:['kill','die','dead','murder','hurt','destroy','attack','worthless','nothing','loser','idiot','trash','garbage','useless','pathetic','disgusting','freak','stupid','dumb','ugly','sick','joke','disappear','go away','get lost','hate','bully','harass','threaten','abuse','stalk','expose','report','ruin']}}
+};
+const BREAKDOWN=[{label:'Religion',key:'religion',color:'#a855f7'},{label:'Age',key:'age',color:'#ffaa00'},{label:'Gender',key:'gender',color:'#f472b6'},{label:'Ethnicity',key:'ethnicity',color:'#00d2ff'},{label:'Race',key:'race',color:'#f97316'},{label:'General',key:'general',color:'#ff2d6e'}];
+
+const SAFE_PHRASES=['good morning','good afternoon','good evening','good night','have a nice day','have a great day','how are you doing','how are you','i am fine','i am good','i am okay','i am ok','thank you','thanks a lot','thanks so much','please help','excuse me','hello','hi there','hey there','nice to meet','great job','well done','congratulations','i love you','i miss you','take care','be safe','study together','want to hang out','good luck','best wishes','happy birthday','have fun','enjoy your','hope you are well','stay safe','all the best','how was your day','see you later','talk to you later','have you eaten','how is school','what is up','how is your day','nice day','beautiful day','wonderful day','proud of you','you did great','you are amazing','you are awesome','you did well','that was great','well played','nicely done','hope you feel better','get well soon','thinking of you'];
+
+function scoreText(text){
+  const t=text.toLowerCase().trim();
+  const safeHits=SAFE_PHRASES.filter(s=>t.includes(s)).length;
+  const out={};
+  for(const[cat,cfg]of Object.entries(CATS)){
+    let s=0;
+    const trigHits=cfg.triggers.filter(p=>t.includes(p)).length;
+    s+=trigHits*0.70;
+    const wordHits=cfg.words.filter(w=>t.includes(w)).length;
+    s+=wordHits*0.22;
+    if(cfg.pairs){
+      const hasA=cfg.pairs.a.some(w=>t.includes(w));
+      const hasB=cfg.pairs.b.some(w=>t.includes(w));
+      if(hasA&&hasB)s+=0.45;
+    }
+    if(cat==='religion'&&cfg.relWords&&cfg.hateWords){
+      const hasRel=cfg.relWords.some(w=>t.includes(w));
+      const hasHate=cfg.hateWords.some(w=>t.includes(w));
+      if(hasRel&&hasHate)s+=0.35;
+    }
+    s=Math.max(0,s-safeHits*0.6);
+    s+=Math.random()*0.02;
+    out[cat]=Math.min(0.98,s);
+  }
+  return out;
+}
+
+function classify(text){
+  const scores=scoreText(text);
+  const[topCat,topScore]=Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+  return{cat:topScore>=0.18?topCat:'safe',score:topScore,scores};
+}
+
+const STORAGE_KEY='safeguard_messages';
+const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('safeguard'):{postMessage:()=>{},onmessage:null};
+function saveMessage(entry){try{const existing=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');existing.unshift(entry);localStorage.setItem(STORAGE_KEY,JSON.stringify(existing.slice(0,100)));}catch(e){}}
+function broadcastMessage(entry){saveMessage(entry);try{channel.postMessage({type:'new_message',entry});}catch(e){}}
+channel.onmessage=function(e){if(e.data&&e.data.type==='new_message'&&currentRole==='admin'){injectModRow(e.data.entry);toast('📨 New message from '+e.data.entry.sender,'#f472b6');}};
+function loadStoredMessages(){
+  try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');stored.filter(m=>m.cat!=='safe').slice(0,20).forEach(entry=>{injectModRow(entry,true);});}catch(e){}
+  fetch("http://localhost:3001/api/messages")
+    .then(r=>r.json())
+    .then(data=>{
+      if(data&&Array.isArray(data.messages)){
+        data.messages.filter(m=>m.detectedCategory&&m.detectedCategory!=='safe').forEach(m=>{
+          const entry={
+            id:m._id||('db_'+Date.now()+Math.random()),
+            sender:m.userEmail||'@user',
+            text:m.messageText||'',
+            cat:m.detectedCategory,
+            score:(m.confidenceScore||0)/100,
+            ts:m.timestamp?new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''
+          };
+          injectModRow(entry,true);
+        });
+      }
+    }).catch(()=>console.warn("Could not load messages from MongoDB"));
+}
+function injectModRow(entry,skipCount){const{id,sender,text,cat,score,ts}=entry;if(document.getElementById('row-'+id))return;const cfg=CATS[cat];if(!cfg)return;if(!skipCount)modQueue.push({id,cat});const tbody=document.getElementById('mod-tbody');const tr=document.createElement('tr');tr.id='row-'+id;tr.innerHTML=`<td style="padding:0;width:3px;"><div style="width:3px;min-height:58px;background:${cfg.color};box-shadow:0 0 6px ${cfg.color};"></div></td><td style="padding:11px 16px;vertical-align:top;"><div style="font-family:var(--fm);font-size:11px;font-weight:700;color:var(--text);letter-spacing:0.04em;">${sender}</div><div style="font-family:var(--fm);font-size:9px;color:var(--text3);margin-top:4px;letter-spacing:0.04em;">🕐 ${ts}</div></td><td style="padding:11px 16px;vertical-align:top;max-width:200px;"><div style="font-size:12px;color:var(--text2);line-height:1.45;word-break:break-word;">"${text.length>100?text.slice(0,100)+'…':text}"</div></td><td style="padding:11px 16px;vertical-align:top;white-space:nowrap;"><span class="cpill" style="background:${cfg.bg};color:${cfg.color};border:1px solid ${cfg.border};">${cfg.icon} ${cfg.label}</span></td><td style="padding:11px 16px;vertical-align:top;white-space:nowrap;"><div style="font-family:var(--fo);font-size:15px;font-weight:700;color:${cfg.color};">${Math.min(99,Math.round(score*100))}%</div><div style="height:2px;background:var(--surface3);border-radius:1px;margin-top:5px;width:50px;overflow:hidden;"><div style="width:${Math.min(100,Math.round(score*100))}%;height:100%;background:${cfg.color};box-shadow:0 0 4px ${cfg.color};border-radius:1px;"></div></div></td><td style="padding:11px 16px;vertical-align:top;"><div class="actbs"><button class="actb" onclick="modAction('${id}','dismiss')" style="color:#00e5a0;border-color:rgba(0,229,160,.25);" onmouseover="this.style.background='rgba(0,229,160,.08)'" onmouseout="this.style.background='transparent'">✓ DISMISS</button><button class="actb" onclick="modAction('${id}','warn')" style="color:#ffaa00;border-color:rgba(255,170,0,.25);" onmouseover="this.style.background='rgba(255,170,0,.08)'" onmouseout="this.style.background='transparent'">⚠ WARN</button><button class="actb" onclick="modAction('${id}','delete')" style="color:#ff2d6e;border-color:rgba(255,45,110,.25);" onmouseover="this.style.background='rgba(255,45,110,.08)'" onmouseout="this.style.background='transparent'">🗑 DELETE</button><button class="actb" onclick="modAction('${id}','block')" style="color:#ff2d6e;border-color:rgba(255,45,110,.2);background:rgba(255,45,110,.06);" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">🚫 BLOCK</button></div></td>`;if(skipCount)tbody.appendChild(tr);else tbody.prepend(tr);document.getElementById('mod-empty').style.display='none';document.getElementById('mod-table-wrap').style.display='block';if(!skipCount)updateModCounters();}
+
+let modQueue=[],modResolved=0,modRow=0;
+function updateModCounters(){const total=modQueue.length;const high=modQueue.filter(m=>m.cat==='general').length;const hate=modQueue.filter(m=>m.cat==='religion'||m.cat==='ethnicity').length;document.getElementById('mod-count').textContent=total;document.getElementById('mod-high').textContent=high;document.getElementById('mod-rel').textContent=hate;document.getElementById('mod-res').textContent=modResolved;document.getElementById('mod-badge').textContent=total||'0';}
+function modAction(id,action){const row=document.getElementById('row-'+id);if(!row)return;const idx=modQueue.findIndex(m=>String(m.id)===String(id));if(idx!==-1)modQueue.splice(idx,1);modResolved++;row.style.transition='all .3s';row.style.opacity='0';row.style.transform='translateX(-14px)';setTimeout(()=>{row.remove();updateModCounters();if(!modQueue.length){document.getElementById('mod-table-wrap').style.display='none';document.getElementById('mod-empty').style.display='block';}},300);const msgs={dismiss:'✓ Dismissed',warn:'⚠ Warning sent to user',delete:'🗑 Message deleted',block:'🚫 User blocked'};const cols={dismiss:'#00e5a0',warn:'#ffaa00',delete:'#ff2d6e',block:'#ff2d6e'};toast(msgs[action]||'Done',cols[action]);}
+function addToMod(text,cat,score){const id='msg_'+(++modRow)+'_'+Date.now();const sender=currentUser||'@anonymous';const ts=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});const entry={id,sender,text,cat,score,ts};if(currentRole==='admin'){modQueue.push({id,cat});injectModRow(entry,false);}broadcastMessage(entry);}
+function analyze(){
+  const text=document.getElementById('ainp').value.trim();
+  if(!text)return;
+  const btn=document.getElementById('abtn');
+  const btntxt=document.getElementById('abtn-text');
+  btn.disabled=true;btntxt.textContent='⏳ ANALYZING...';
+  setTimeout(()=>{
+    const{cat,score,scores}=classify(text);
+    const isSafe=cat==='safe';
+    const cfg=isSafe?{label:'Safe / Normal Message',color:'#00e5a0',bg:'rgba(0,229,160,0.1)',border:'rgba(0,229,160,0.25)',icon:'✓'}:CATS[cat];
+    document.getElementById('res').innerHTML=`<div style="margin-top:14px;padding:16px;border-radius:12px;background:${cfg.bg};border:1px solid ${cfg.border};box-shadow:0 0 20px ${cfg.bg};"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;"><div style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:${cfg.bg};border:1px solid ${cfg.border};box-shadow:0 0 12px ${cfg.bg};">${cfg.icon}</div><div><div style="font-family:var(--fo);font-size:13px;font-weight:700;color:${cfg.color};letter-spacing:0.06em;text-shadow:0 0 10px ${cfg.color}50;">${cfg.label}</div><div style="font-family:var(--fm);font-size:10px;color:var(--text2);margin-top:3px;letter-spacing:0.04em;">${isSafe?'// MESSAGE IS SAFE':'CONFIDENCE: '+Math.min(99,Math.round(score*100))+'%'}</div></div></div></div>`;
+    // FIX 4: Increment Scanned Today only once per completed analysis
+    const sc=document.getElementById('sc');
+    const currentCount=parseInt(sc.textContent.replace(/,/g,''))||0;
+    sc.textContent=(currentCount+1).toLocaleString();
+    const scard=document.getElementById('scard');const sbk=document.getElementById('sbk');sbk.innerHTML='';scard.style.display='block';
+    BREAKDOWN.forEach(({label,key,color})=>{const s=scores[key]||0;sbk.innerHTML+=`<div class="brow"><span class="blbl">${label}</span><div class="btrk"><div class="bfil" style="width:${Math.min(100,Math.round(s*100))}%;background:${color};box-shadow:0 0 4px ${color}80;"></div></div><span class="bpct">${Math.round(s*100)}%</span></div>`;});
+    if(!isSafe){
+      addToMod(text,cat,score);
+      const fc=document.getElementById('flagged-count');
+      fc.textContent=parseInt(fc.textContent)+1;
+      if(currentRole==='user')toast('⚠ Message flagged — moderator alerted','#ff2d6e');
+    }
+    // FIX 5: Save every analyzed message to MongoDB via POST /api/messages
+    fetch("http://localhost:3001/api/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        userEmail:currentEmail||"anonymous@user.com",
+        messageText:text,
+        detectedCategory:isSafe?"safe":cat,
+        confidenceScore:Math.min(99,Math.round(score*100)),
+        timestamp:new Date().toISOString()
+      })
+    }).then(r=>r.json()).then(d=>console.log("✅ Message saved to DB:",d)).catch(()=>console.warn("⚠ Backend offline — message not saved to MongoDB"));
+    btn.disabled=false;btntxt.textContent='⚡ ANALYZE MESSAGE';
+  },600);
+}
+function startVoiceInput(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){toast('❌ Speech not supported — use Chrome','#ff2d6e');return;}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const recognition=new SR();
+    recognition.lang="en-US";recognition.interimResults=true;recognition.continuous=false;
+    const btn=document.querySelector('.micbtn');const dot=document.querySelector('.mic-dot');
+    btn.style.borderColor='var(--red)';btn.style.color='var(--red)';dot.style.animation='blink 0.5s infinite';
+    btn.querySelector('span:last-child').textContent='LISTENING...';
+    let finalTranscript='';
+    recognition.start();
+    recognition.onresult=function(event){
+      finalTranscript='';
+      for(let i=0;i<event.results.length;i++){
+        if(event.results[i].isFinal){finalTranscript+=event.results[i][0].transcript;}
+        else{document.getElementById("ainp").value=event.results[i][0].transcript;}
+      }
+    };
+    recognition.onend=function(){
+      btn.style.borderColor='';btn.style.color='';dot.style.animation='';
+      btn.querySelector('span:last-child').textContent='SPEAK TO ANALYZE';
+      if(finalTranscript.trim()){
+        document.getElementById("ainp").value=finalTranscript.trim();
+        toast('🎤 Voice captured — analyzing...','#00e5a0');
+        setTimeout(()=>analyze(),400);
+      }
+    };
+    recognition.onerror=function(event){
+      btn.style.borderColor='';btn.style.color='';dot.style.animation='';
+      btn.querySelector('span:last-child').textContent='SPEAK TO ANALYZE';
+      const msgs={'not-allowed':'❌ Mic blocked — allow mic in browser settings','no-speech':'⚠ No speech detected — try again','network':'❌ Network error during recognition','aborted':'⚠ Mic input was aborted'};
+      toast(msgs[event.error]||'❌ Mic error: '+event.error,'#ff2d6e');
+    };
+  }).catch(()=>{toast('❌ Mic access denied — allow it in browser settings','#ff2d6e');});
+}
+
+// Enter key to analyze (Shift+Enter = new line)
+document.getElementById('ainp').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();analyze();}
+});
+
+updateModCounters();
+</script>
+</body>
+</html>
